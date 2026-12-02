@@ -718,7 +718,7 @@ const postDialog = (() => {
     if (state.platforms.has("youtube") && !state.yt.title.trim()) return "Falta el título para YouTube.";
     if (state.platforms.has("tiktok")) {
       const tt = info.tiktok, c = tt?.creator;
-      if (!c) return "No se pudo leer la cuenta de TikTok.";
+      if (!c) return "No se pudo leer la cuenta de TikTok" + (tt?.error ? ": " + tt.error : ": no está conectada (conectala arriba, en Plataformas)") + ".";
       if (c.max_video_post_duration_sec && item.duration > c.max_video_post_duration_sec) return "El video es más largo de lo que permite la cuenta de TikTok.";
       if (!state.tt.privacy) return "Elegí quién puede verlo en TikTok.";
       if (state.tt.disclose && !state.tt.brandOrganic && !state.tt.brandContent) return "Completá el contenido comercial.";

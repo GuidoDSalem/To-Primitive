@@ -296,6 +296,14 @@ func (a *accounts) Disconnect(platform string) error {
 }
 
 // access is a valid access token for a platform, refreshed if needed.
+// tokenOf says whether a platform is connected (it has a token).
+func (a *accounts) tokenOf(platform string) (*oauthToken, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t := a.tokens[platform]
+	return t, t != nil
+}
+
 func (a *accounts) access(ctx context.Context, platform string) (string, error) {
 	a.mu.Lock()
 	tok := a.tokens[platform]
@@ -894,9 +902,13 @@ func (srv *server) postPreview(w http.ResponseWriter, r *http.Request, p *publis
 		"youtube": map[string]any{"privacy": o.Settings.YouTubePrivacy, "title": cut(item.Title, 100)}}
 	if srv.acc != nil {
 		out["accounts"] = srv.acc.Status()
-		if access, err := srv.acc.access(r.Context(), "tiktok"); err == nil {
+		// Connected: what the account allows, or why it couldn't be read
+		// (e.g. a token that no longer renews after changing the app's keys).
+		if _, connected := srv.acc.tokenOf("tiktok"); connected {
 			tt := map[string]any{"caption": cut(tiktokCaption(*item), 2200)}
-			if info, err := srv.acc.creatorInfo(r.Context(), access); err != nil {
+			if access, err := srv.acc.access(r.Context(), "tiktok"); err != nil {
+				tt["error"] = err.Error()
+			} else if info, err := srv.acc.creatorInfo(r.Context(), access); err != nil {
 				tt["error"] = err.Error()
 			} else {
 				tt["creator"] = info
