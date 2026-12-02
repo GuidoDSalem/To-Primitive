@@ -746,8 +746,9 @@ const postDialog = (() => {
     $("postStatus").textContent = "Publicando… (subiendo el video, puede tardar un poco)";
     followSoon(800);
     try {
-      show(await Busy.track("post", api(`/api/publish/queue/${enc(item.name)}/now`, { method: "POST", json: choice }), "Publicando " + item.title));
-      close();
+      const o = await Busy.track("post", api(`/api/publish/queue/${enc(item.name)}/now`, { method: "POST", json: choice }), "Publicando " + item.title);
+      show(o);
+      done(o.done);
     } catch (e) {
       $("postCancel").disabled = false;
       validate();
@@ -758,7 +759,26 @@ const postDialog = (() => {
     }
   }
 
+  // Published: say so, with where it went (links to the posts).
+  function done(d) {
+    const result = d?.result || "Listo.";
+    const line = el("p", {});
+    for (const part of result.split(/(https?:\/\/\S+)/)) {
+      line.append(/^https?:/.test(part) ? el("a", { href: part, target: "_blank", rel: "noopener", textContent: part }) : part);
+    }
+    $("postPlatforms").replaceChildren();
+    $("postBody").replaceChildren(el("div", { className: "post-ok" }, el("strong", { textContent: "✓ Publicado" }), line,
+      el("p", { className: "hint", textContent: "Pasó a Publicados. En TikTok puede tardar unos minutos en aparecer en tu perfil mientras lo procesa." })));
+    $("postStatus").className = "hint";
+    $("postStatus").textContent = "";
+    $("postGo").hidden = true;
+    $("postCancel").disabled = false;
+    $("postCancel").textContent = "Cerrar";
+  }
+
   function close() {
+    $("postGo").hidden = false;
+    $("postCancel").textContent = "Cancelar";
     $("postVideo").pause();
     $("postVideo").removeAttribute("src");
     $("postCancel").disabled = false;

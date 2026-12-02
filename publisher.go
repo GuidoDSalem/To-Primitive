@@ -874,11 +874,22 @@ func (srv *server) pubNow(w http.ResponseWriter, r *http.Request, p *publisher) 
 			return
 		}
 	}
-	if _, err := p.PublishWith(r.Context(), r.PathValue("name"), "a mano", choice); err != nil {
+	name, err := p.PublishWith(r.Context(), r.PathValue("name"), "a mano", choice)
+	if err != nil {
 		pubError(w, err)
 		return
 	}
-	writeJSON(w, p.Overview())
+	// The overview, plus what was just published (for the confirmation).
+	o := p.Overview()
+	b, _ := json.Marshal(o)
+	var out map[string]any
+	json.Unmarshal(b, &out)
+	for _, it := range o.Published {
+		if it.Name == name {
+			out["done"] = map[string]any{"name": it.Name, "title": it.Title, "result": it.Result}
+		}
+	}
+	writeJSON(w, out)
 }
 
 func (srv *server) pubRequeue(w http.ResponseWriter, r *http.Request, p *publisher) {
